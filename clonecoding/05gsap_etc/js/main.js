@@ -379,4 +379,73 @@ document.addEventListener("DOMContentLoaded", (event) => {
 
   //처음 화면에 들어오기 전 기본 sticky 이미지를 1번으로 세팅
   changeBg(`asset/info1.png`);
+
+  const pinBg = document.getElementById('pin_bg');
+  const photos = gsap.utils.toArray('.photo');
+
+  //showcase 섹션은 화면을 고정한 상태에서 사진들이 차례대로 올라온다
+  const pinTl = gsap.timeline({
+    scrollTrigger: {
+      trigger: '.pin_scene',
+      start: 'top top',
+      //1800px 스크롤 하는 동안 타임라인이 진행된다
+      end: '+=1800',
+      //섹션을 화면에 고정해서 사진이 올라오는 무대를 만든다
+      pin: true,
+      //스크롤 위치와 애니메이션 진행도를 연결, 딱 붙어서 올라올 수 있도록
+      scrub: true,
+      // pin이 시작될 때 생길 수 있는 튐을 줄인다.
+      anticipatePin: 1,
+      // 새로고침이나 리사이즈 때 값을 다시 계산한다.
+      invalidateOnRefresh: true,
+      // 내려갈 때만 재생하고, 다시 위에서 진입하면 초기화한다.
+      toggleActions: 'play none none reset',
+    }
+  });
+
+  //배경 이미지를 살짝 흐리고 키워서 뒤로 밀리는 느낌을 만든다
+  pinTl.to(pinBg, {
+    filter: 'blur(12px)',
+    scale: 1.06,
+    duration: 1,
+    ease: 'none',
+  });
+
+  //사진마다 살짝 다른 각도와 glitch 효과를 줘서 디자인 갤러리처럼 겹쳐 보이게 한다
+  photos.forEach((photo, index) => {
+    //사진이 등장하기 직전에 레이어 순서와 glitch 클래스를 조정
+    pinTl.add(() => {
+      //뒤에 나온 사진이 앞쪽에 쌓이도록 z-index를 올림
+      photo.style.zIndex = String(index + 1);
+      photo.classList.add('glitch');
+      //0.4초 정도 뒤에 glitch 클래스를 제거해서 효과를 끝낸다
+      gsap.delayedCall(0.4, () => {
+        photo.classList.remove('glitch');
+      }, index * 0.22);
+    })
+    //사진을 숨겨진 시작 상태에서 보이는 상태로 이동시킨다
+    pinTl.fromTo(photo, {
+      opacity: 0,
+      y: 1080,
+      scale: 0.4,
+      filter: 'blur(6px)',
+      rotate: (index % 2) ? 4 : -4,
+
+    }, {
+      opacity: 1,
+      y: 0,
+      scale: 1,
+      filter: 'blur(0px)',
+      rotate: (index % 2) ? 5 : -5,
+      duration: 0.85,
+      ease: 'power3.out', // 부드럽게 등장하도록 easing 설정
+    }, index * 0.22)
+  });
+
+  //사진 묶음 전체를 마지막에 조금 위로 올려 장면이 마무리되는 느낌을준다
+  pinTl.to('.float_wrap',{
+    yPercent: -6,
+    duration: 0.8,
+    ease: 'none',
+  },'>0.1');
 });//end
